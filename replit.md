@@ -1,6 +1,6 @@
-# [Project name]
+# Loopmark — TikTok Account Control
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+Loopmark is a private control center for reviewing and cleaning up a user's TikTok reposts with explicit approval before any removal.
 
 ## Run & Operate
 
@@ -22,15 +22,20 @@ _Replace the heading above with the project's name, and this line with one sente
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `artifacts/tiktok-account-control` — the web experience, branded Clerk login, dashboard, review queue, activity, notifications, and settings.
+- `artifacts/api-server/src/routes/control.ts` — account-control API routes and the safe preview data flow.
+- `lib/api-spec/openapi.yaml` — source of truth for generated API client and validation schemas.
+- `artifacts/tiktok-account-control/src/index.css` — visual theme and responsive layout tokens.
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- The app uses official Clerk authentication and protects all account-control API routes with the active user session.
+- Cleanup is approval-first and batch-based; the server never reports a removal when the official TikTok API is unavailable.
+- The current preview uses clearly labeled sample reposts until the official TikTok connector is enabled.
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+Users can create an account, review a repost queue, run scans, select a batch, see activity and notifications, and tune scan/approval settings. TikTok live account actions require the official TikTok connector.
 
 ## User preferences
 

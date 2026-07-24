@@ -1,0 +1,27 @@
+kind = "web"
+previewPath = "/"
+title = "TikTok Account Control"
+version = "1.0.0"
+id = "artifacts/tiktok-account-control"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 21512
+
+[services.development]
+run = "pnpm --filter @workspace/tiktok-account-control run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/tiktok-account-control", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/tiktok-account-control/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "21512"
+BASE_PATH = "/"

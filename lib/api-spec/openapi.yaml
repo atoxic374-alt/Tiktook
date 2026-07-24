@@ -10,6 +10,12 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: account
+    description: TikTok account connection and control
+  - name: reposts
+    description: Repost scanning and cleanup
+  - name: activity
+    description: Account activity and notifications
 paths:
   /healthz:
     get:
@@ -24,6 +30,126 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /account:
+    get:
+      operationId: getAccount
+      tags: [account]
+      summary: Get the connected account status
+      responses:
+        "200":
+          description: Account status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Account"
+  /account/scan:
+    post:
+      operationId: scanAccount
+      tags: [account]
+      summary: Scan the account for reposts
+      responses:
+        "200":
+          description: Scan results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScanResult"
+  /reposts:
+    get:
+      operationId: listReposts
+      tags: [reposts]
+      summary: List reposts found by the latest scan
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [pending, approved, removed, skipped]
+      responses:
+        "200":
+          description: Reposts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Repost"
+  /reposts/bulk-remove:
+    post:
+      operationId: bulkRemoveReposts
+      tags: [reposts]
+      summary: Remove a user-approved batch of reposts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BulkRemoveInput"
+      responses:
+        "200":
+          description: Removal result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BulkRemoveResult"
+  /activity:
+    get:
+      operationId: listActivity
+      tags: [activity]
+      summary: List recent account activity
+      responses:
+        "200":
+          description: Activity entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Activity"
+  /notifications:
+    get:
+      operationId: listNotifications
+      tags: [activity]
+      summary: List account-control notifications
+      responses:
+        "200":
+          description: Notifications
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Notification"
+  /settings:
+    get:
+      operationId: getSettings
+      tags: [account]
+      summary: Get automation settings
+      responses:
+        "200":
+          description: Automation settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Settings"
+    patch:
+      operationId: updateSettings
+      tags: [account]
+      summary: Update automation settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SettingsUpdate"
+      responses:
+        "200":
+          description: Updated settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Settings"
 components:
   schemas:
     HealthStatus:
@@ -33,4 +159,138 @@ components:
           type: string
       required:
         - status
+    Account:
+      type: object
+      properties:
+        connected:
+          type: boolean
+        platform:
+          type: string
+        handle:
+          type: ["string", "null"]
+        displayName:
+          type: ["string", "null"]
+        avatarUrl:
+          type: ["string", "null"]
+        connectionNote:
+          type: string
+        lastScanAt:
+          type: ["string", "null"]
+      required: [connected, platform, handle, displayName, avatarUrl, connectionNote, lastScanAt]
+    Repost:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        creator:
+          type: string
+        creatorHandle:
+          type: string
+        thumbnailUrl:
+          type: string
+        repostedAt:
+          type: string
+        status:
+          type: string
+          enum: [pending, approved, removed, skipped]
+        reason:
+          type: string
+      required: [id, title, creator, creatorHandle, thumbnailUrl, repostedAt, status, reason]
+    ScanResult:
+      type: object
+      properties:
+        scannedAt:
+          type: string
+        found:
+          type: integer
+        pending:
+          type: integer
+        removed:
+          type: integer
+        apiAvailable:
+          type: boolean
+        note:
+          type: string
+      required: [scannedAt, found, pending, removed, apiAvailable, note]
+    BulkRemoveInput:
+      type: object
+      properties:
+        repostIds:
+          type: array
+          items:
+            type: string
+          minItems: 1
+      required: [repostIds]
+    BulkRemoveResult:
+      type: object
+      properties:
+        removed:
+          type: integer
+        skipped:
+          type: integer
+        apiAvailable:
+          type: boolean
+        note:
+          type: string
+      required: [removed, skipped, apiAvailable, note]
+    Activity:
+      type: object
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+        title:
+          type: string
+        detail:
+          type: string
+        createdAt:
+          type: string
+      required: [id, kind, title, detail, createdAt]
+    Notification:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        body:
+          type: string
+        createdAt:
+          type: string
+        read:
+          type: boolean
+        tone:
+          type: string
+          enum: [info, success, warning]
+      required: [id, title, body, createdAt, read, tone]
+    Settings:
+      type: object
+      properties:
+        scanFrequency:
+          type: string
+          enum: [manual, daily, weekly]
+        approvalMode:
+          type: string
+          enum: [batch, per_item]
+        notifyOnScan:
+          type: boolean
+        keepAuditLog:
+          type: boolean
+      required: [scanFrequency, approvalMode, notifyOnScan, keepAuditLog]
+    SettingsUpdate:
+      type: object
+      properties:
+        scanFrequency:
+          type: string
+          enum: [manual, daily, weekly]
+        approvalMode:
+          type: string
+          enum: [batch, per_item]
+        notifyOnScan:
+          type: boolean
+        keepAuditLog:
+          type: boolean
 
